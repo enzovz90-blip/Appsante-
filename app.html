@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frugal — Compteur d'économies</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+--bg: #0d0d0d;
+--surface: #161616;
+--card: #1c1c1c;
+--border: #2a2a2a;
+--accent: #c8f135;
+--accent2: #f1c435;
+--text: #f0f0f0;
+--muted: #666;
+--danger: #ff4d4d;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background: var(--bg);
+color: var(--text);
+font-family: 'DM Sans', sans-serif;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+body::before {
+content: '';
+position: fixed;
+inset: 0;
+background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+pointer-events: none;
+z-index: 999;
+opacity: .5;
+}
+
+.wrapper { max-width: 480px; margin: 0 auto; padding: 24px 20px 60px; }
+
+header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 32px; }
+
+.logo { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 2px; line-height: 1; color: var(--accent); }
+.logo span { display: block; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; font-weight: 300; margin-top: 4px; }
+
+.streak-badge { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; text-align: right; }
+.streak-badge .days { font-family: 'Bebas Neue', sans-serif; font-size: 36px; line-height: 1; color: var(--accent2); }
+.streak-badge .label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; font-family: 'DM Mono', monospace; }
+
+.hero { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px 24px; margin-bottom: 16px; position: relative; overflow: hidden; }
+.hero::before { content: '€'; position: absolute; right: -10px; top: -20px; font-family: 'Bebas Neue', sans-serif; font-size: 160px; color: var(--accent); opacity: 0.04; pointer-events: none; line-height: 1; }
+.hero-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+.hero-total { font-family: 'Bebas Neue', sans-serif; font-size: 72px; line-height: 1; color: var(--accent); letter-spacing: 1px; transition: color 0.3s; }
+.hero-total.bump { animation: bump 0.4s ease; }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.06); color: #fff; } 100% { transform: scale(1); } }
+.hero-sub { font-size: 13px; color: var(--muted); margin-top: 6px; font-family: 'DM Mono', monospace; }
+.hero-sub strong { color: var(--text); font-weight: 500; }
+
+.input-zone { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+.input-zone label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; display: block; margin-bottom: 12px; }
+.input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.amount-field { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; color: var(--text); font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 1px; outline: none; transition: border-color 0.2s; width: 100%; }
+.amount-field:focus { border-color: var(--accent); }
+.amount-field::placeholder { color: var(--muted); opacity: 0.5; }
+.desc-field { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; margin-bottom: 12px; }
+.desc-field:focus { border-color: var(--accent); }
+.desc-field::placeholder { color: var(--muted); }
+.presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.preset { background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 12px; cursor: pointer; transition: all 0.15s; }
+.preset:hover { border-color: var(--accent); color: var(--accent); }
+.add-btn { width: 100%; background: var(--accent); border: none; border-radius: 12px; padding: 16px; color: #000; font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 2px; cursor: pointer; transition: all 0.15s; }
+.add-btn:hover { background: #d9ff44; transform: translateY(-1px); }
+.add-btn:active { transform: translateY(0); }
+
+.section-title { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin: 24px 0 12px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+.stat-card .val { font-family: 'Bebas Neue', sans-serif; font-size: 32px; line-height: 1; color: var(--accent); margin-bottom: 4px; }
+.stat-card .val.yellow { color: var(--accent2); }
+.stat-card .val.white { color: var(--text); }
+.stat-card .lbl { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+
+.chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+.chart-title { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 16px; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 100px; margin-bottom: 8px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.bar { width: 100%; background: var(--border); border-radius: 4px 4px 0 0; transition: height 0.5s cubic-bezier(.34,1.56,.64,1); min-height: 3px; }
+.bar.current { background: var(--accent); }
+.bar-val { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted); text-align: center; }
+
+.history-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.history-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; animation: slideIn 0.3s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+.history-item .item-left { display: flex; flex-direction: column; gap: 2px; }
+.history-item .item-desc { font-size: 14px; color: var(--text); }
+.history-item .item-date { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); }
+.history-item .item-amount { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--accent); letter-spacing: 1px; }
+.delete-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px 6px; border-radius: 6px; transition: color 0.2s; margin-left: 8px; }
+.delete-btn:hover { color: var(--danger); }
+
+.reset-zone { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px; }
+.reset-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+.reset-date-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.date-input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; outline: none; transition: border-color 0.2s; color-scheme: dark; }
+.date-input:focus { border-color: var(--accent); }
+.set-date-btn { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+.set-date-btn:hover { border-color: var(--accent); color: var(--accent); }
+.danger-btn { background: transparent; border: 1px solid var(--danger); border-radius: 10px; padding: 10px 16px; color: var(--danger); font-family: 'DM Mono', monospace; font-size: 11px; cursor: pointer; transition: all 0.15s; letter-spacing: 1px; }
+.danger-btn:hover { background: var(--danger); color: #fff; }
+
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--accent); color: #000; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; padding: 12px 28px; border-radius: 40px; transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); z-index: 1000; white-space: nowrap; pointer-events: none; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+.empty-state { text-align: center; padding: 24px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+<header>
+<div class="logo">Frugal<span>compteur d'économies</span></div>
+<div class="streak-badge">
+<div class="days" id="streakDays">0</div>
+<div class="label">jours<br>sans sortie</div>
+</div>
+</header>
+<div class="hero">
+<div class="hero-label">Total économisé</div>
+<div class="hero-total" id="heroTotal">0,00 €</div>
+<div class="hero-sub" id="heroSub">Aucune économie pour l'instant</div>
+</div>
+<div class="input-zone">
+<label>Nouvelle économie</label>
+<div class="input-row">
+<input class="amount-field" id="amountInput" type="number" min="0" step="0.5" placeholder="0">
+</div>
+<input class="desc-field" id="descInput" type="text" placeholder="ex: kebab évité, sushi raté..." maxlength="60">
+<div class="presets">
+<button class="preset" onclick="setPreset(7)">Kebab 7€</button>
+<button class="preset" onclick="setPreset(12)">Burger 12€</button>
+<button class="preset" onclick="setPreset(15)">Resto 15€</button>
+<button class="preset" onclick="setPreset(10)">Pizza 10€</button>
+<button class="preset" onclick="setPreset(5)">Sandwich 5€</button>
+</div>
+<button class="add-btn" onclick="addEntry()">+ AJOUTER</button>
+</div>
+<div class="section-title">Statistiques</div>
+<div class="stats-grid">
+<div class="stat-card"><div class="val" id="statMonth">0,00 €</div><div class="lbl">Ce mois-ci</div></div>
+<div class="stat-card"><div class="val yellow" id="statPrevMonth">0,00 €</div><div class="lbl">Mois dernier</div></div>
+<div class="stat-card"><div class="val white" id="statCount">0</div><div class="lbl">Refus en tout</div></div>
+<div class="stat-card"><div class="val" id="statAvg">0,00 €</div><div class="lbl">Moyenne / refus</div></div>
+</div>
+<div class="chart-card">
+<div class="chart-title">Économies par mois</div>
+<div class="bars" id="chartBars"></div>
+<div class="bars" id="chartLabels" style="height:auto;margin-top:0;"></div>
+</div>
+<div class="section-title">Historique récent</div>
+<div class="history-list" id="historyList">
+<div class="empty-state">AUCUNE ENTRÉE — COMMENCE À ÉCONOMISER</div>
+</div>
+<div class="reset-zone">
+<div class="reset-label">Paramètres</div>
+<div class="reset-date-row">
+<input class="date-input" type="date" id="startDateInput">
+<button class="set-date-btn" onclick="setStartDate()">Définir la date de début</button>
+</div>
+<button class="danger-btn" onclick="confirmReset()">⚠ TOUT RÉINITIALISER</button>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+let state = loadState();
+function loadState() {
+try { const raw = localStorage.getItem('frugal_v2'); if (raw) return JSON.parse(raw); } catch(e) {}
+return { startDate: new Date().toISOString().split('T')[0], entries: [] };
+}
+function saveState() { localStorage.setItem('frugal_v2', JSON.stringify(state)); }
+function formatMoney(v) { return v.toFixed(2).replace('.', ',') + ' €'; }
+function formatDate(iso) { const d = new Date(iso); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }); }
+function getMonthKey(iso) { return iso.substring(0, 7); }
+function monthLabel(key) { const [y, m] = key.split('-'); const d = new Date(y, m - 1); return d.toLocaleDateString('fr-FR', { month: 'short' }).toUpperCase(); }
+function addEntry() {
+const amtRaw = parseFloat(document.getElementById('amountInput').value);
+const desc = document.getElementById('descInput').value.trim() || 'Repas évité';
+if (isNaN(amtRaw) || amtRaw <= 0) { showToast('⚠ MONTANT INVALIDE'); return; }
+state.entries.unshift({ id: Date.now(), amount: amtRaw, desc, date: new Date().toISOString() });
+saveState();
+document.getElementById('amountInput').value = '';
+document.getElementById('descInput').value = '';
+render();
+showToast(`+ ${formatMoney(amtRaw)} ÉCONOMISÉS 💸`);
+const el = document.getElementById('heroTotal');
+el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
+function deleteEntry(id) { state.entries = state.entries.filter(e => e.id !== id); saveState(); render(); showToast('ENTRÉE SUPPRIMÉE'); }
+function setPreset(val) { document.getElementById('amountInput').value = val; document.getElementById('amountInput').focus(); }
+function setStartDate() { const v = document.getElementById('startDateInput').value; if (!v) return; state.startDate = v; saveState(); render(); showToast('DATE DÉFINIE ✓'); }
+function confirmReset() { if (confirm('Tout supprimer ? Cette action est irréversible.')) { state = { startDate: new Date().toISOString().split('T')[0], entries: [] }; saveState(); render(); showToast('REMIS À ZÉRO'); } }
+function render() {
+const now = new Date();
+const thisMonth = now.toISOString().substring(0, 7);
+const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+const prevMonth = prevDate.toISOString().substring(0, 7);
+const total = state.entries.reduce((s, e) => s + e.amount, 0);
+document.getElementById('heroTotal').textContent = formatMoney(total);
+const count = state.entries.length;
+document.getElementById('heroSub').innerHTML = count ? `<strong>${count}</strong> refus enregistrés` : 'Aucune économie pour l\'instant';
+const start = new Date(state.startDate);
+document.getElementById('streakDays').textContent = Math.max(0, Math.floor((now - start) / 86400000));
+const thisMonthTotal = state.entries.filter(e => getMonthKey(e.date) === thisMonth).reduce((s, e) => s + e.amount, 0);
+const prevMonthTotal = state.entries.filter(e => getMonthKey(e.date) === prevMonth).reduce((s, e) => s + e.amount, 0);
+document.getElementById('statMonth').textContent = formatMoney(thisMonthTotal);
+document.getElementById('statPrevMonth').textContent = formatMoney(prevMonthTotal);
+document.getElementById('statCount').textContent = count;
+document.getElementById('statAvg').textContent = formatMoney(count > 0 ? total / count : 0);
+const months = [];
+for (let i = 5; i >= 0; i--) {
+const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+const key = d.toISOString().substring(0, 7);
+const total_m = state.entries.filter(e => getMonthKey(e.date) === key).reduce((s, e) => s + e.amount, 0);
+months.push({ key, label: monthLabel(key), total: total_m, isCurrent: key === thisMonth });
+}
+const maxVal = Math.max(...months.map(m => m.total), 1);
+document.getElementById('chartBars').innerHTML = months.map(m => {
+const h = Math.max(3, (m.total / maxVal) * 100);
+return `<div class="bar-col"><div class="bar-val">${m.total > 0 ? m.total.toFixed(0) + '€' : ''}</div><div class="bar ${m.isCurrent ? 'current' : ''}" style="height:${h}px"></div></div>`;
+}).join('');
+document.getElementById('chartLabels').innerHTML = `<div style="display:flex;gap:6px;width:100%;margin-top:6px;">${months.map(m => `<div style="flex:1;text-align:center;font-family:'DM Mono',monospace;font-size:9px;color:var(--muted)">${m.label}</div>`).join('')}</div>`;
+const listEl = document.getElementById('historyList');
+if (state.entries.length === 0) { listEl.innerHTML = '<div class="empty-state">AUCUNE ENTRÉE — COMMENCE À ÉCONOMISER</div>'; }
+else { listEl.innerHTML = state.entries.slice(0, 15).map(e => `<div class="history-item"><div class="item-left"><div class="item-desc">${e.desc}</div><div class="item-date">${formatDate(e.date)}</div></div><div style="display:flex;align-items:center;"><div class="item-amount">${formatMoney(e.amount)}</div><button class="delete-btn" onclick="deleteEntry(${e.id})">×</button></div></div>`).join(''); }
+document.getElementById('startDateInput').value = state.startDate;
+}
+let toastTimer;
+function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
+document.getElementById('amountInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('descInput').focus(); });
+document.getElementById('descInput').addEventListener('keydown', e => { if (e.key === 'Enter') addEntry(); });
+render();
+</script>
+</body>
+</html>
